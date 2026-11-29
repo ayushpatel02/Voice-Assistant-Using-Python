@@ -24,7 +24,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 def create_app(assistant: Assistant | None = None):
     try:
         from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-        from fastapi.responses import FileResponse
+        from fastapi.responses import FileResponse, JSONResponse
     except ImportError as exc:  # pragma: no cover - needs web extras
         raise RuntimeError(
             "The web UI requires FastAPI/uvicorn. "
@@ -63,6 +63,20 @@ def create_app(assistant: Assistant | None = None):
             {"name": spec.name, "description": spec.description}
             for spec in assistant.registry.tool_specs()
         ]
+
+    @app.get("/api/voice/token")
+    def voice_token():
+        """Mint a short-lived Deepgram token for the browser's own WebSocket.
+
+        The API key never reaches the browser; only this 30-second JWT does.
+        """
+        from ...voice.deepgram_auth import mint_browser_token
+
+        try:
+            return mint_browser_token()
+        except (RuntimeError, OSError) as exc:
+            log.warning("Could not mint a Deepgram browser token: %s", exc)
+            return JSONResponse({"error": str(exc)}, status_code=503)
 
     @app.post("/api/chat")
     async def chat(request: Request) -> dict:

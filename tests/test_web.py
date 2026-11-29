@@ -50,3 +50,21 @@ def test_index_served(tmp_path):
     r = _client(tmp_path).get("/")
     assert r.status_code == 200
     assert "J.A.R.V.I.S" in r.text
+
+
+def test_voice_token_endpoint_returns_a_short_lived_token(tmp_path, monkeypatch):
+    # Declared before the catch-all static route, so it must not be swallowed.
+    monkeypatch.setattr(
+        "jarvis.voice.deepgram_auth.mint_browser_token",
+        lambda *a, **k: {"access_token": "jwt-abc", "expires_in": 30},
+    )
+    response = _client(tmp_path).get("/api/voice/token")
+    assert response.status_code == 200
+    assert response.json() == {"access_token": "jwt-abc", "expires_in": 30}
+
+
+def test_voice_token_endpoint_reports_a_missing_key_as_unavailable(tmp_path, monkeypatch):
+    monkeypatch.delenv("DEEPGRAM_API_KEY", raising=False)
+    response = _client(tmp_path).get("/api/voice/token")
+    assert response.status_code == 503
+    assert "DEEPGRAM_API_KEY" in response.json()["error"]
