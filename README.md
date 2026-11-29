@@ -56,11 +56,22 @@ git clone https://github.com/ayushpatel02/Voice-Assistant-Using-Python.git
 cd Voice-Assistant-Using-Python
 
 py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[web,voice,desktop,llm,knowledge]"
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -e ".[web,voice,desktop,llm,knowledge]"
 
 Copy-Item .env.example .env   # then fill in your keys
+.venv\Scripts\jarvis.exe app
+```
+
+Calling the interpreter inside `.venv` directly means there is nothing to
+activate, nothing on PATH to get wrong, and no execution-policy prompt. To
+work in the environment instead, activate it — but remember that activation
+lasts only for that one window:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.venv\Scripts\Activate.ps1      # the prompt gains a (.venv) prefix
+python -m pip install -e ".[wakeword]"
 jarvis app
 ```
 
@@ -71,6 +82,12 @@ jarvis app
   wheel ships PortAudio itself.
 * **Quote the extras**: PowerShell treats bare `[ ]` specially, so write
   `".[web,voice]"`, not `.[web,voice]`.
+* **"The term 'pip' is not recognized"** means the virtual environment is not
+  active in *this* window — activation does not persist between windows, and
+  a bare `pip` only resolves when something is on PATH. Use
+  `.venv\Scripts\python.exe -m pip ...`, which always works, or activate
+  again. `python -m pip` is also safer than `pip` everywhere, because it uses
+  the interpreter you actually named.
 * If activating the venv is refused, allow it for this window only:
   `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 * `jarvis app` uses the **WebView2** runtime, which ships with Windows 11 and
