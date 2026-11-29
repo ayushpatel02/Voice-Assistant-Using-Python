@@ -47,7 +47,37 @@ python -m pip install -e '.[dev]'
 ```
 
 Optional extras: `llm`, `knowledge`, `productivity`, `system`, `comms`, `voice`,
-`wakeword`, `web`, `bots`.
+`wakeword`, `web`, `bots`, `desktop`.
+
+#### Windows
+
+```powershell
+git clone https://github.com/ayushpatel02/Voice-Assistant-Using-Python.git
+cd Voice-Assistant-Using-Python
+
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e ".[web,voice,desktop,llm,knowledge]"
+
+Copy-Item .env.example .env   # then fill in your keys
+jarvis app
+```
+
+* **Use Python 3.12.** Everything above works on 3.13 too, but `wakeword`
+  does not — and 3.12 avoids a build failure in one of pywebview's
+  dependencies. Get it from python.org and tick "Add python.exe to PATH".
+* **No PortAudio install is needed.** Unlike Linux, the Windows `sounddevice`
+  wheel ships PortAudio itself.
+* **Quote the extras**: PowerShell treats bare `[ ]` specially, so write
+  `".[web,voice]"`, not `.[web,voice]`.
+* If activating the venv is refused, allow it for this window only:
+  `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+* `jarvis app` uses the **WebView2** runtime, which ships with Windows 11 and
+  current Windows 10. Without it the app falls back to a chromeless Edge or
+  Chrome window, so it still works.
+* Allow the microphone the first time Windows asks, or afterwards under
+  Settings → Privacy & security → Microphone.
 
 > **`wakeword` needs Python 3.11 or 3.12.** openWakeWord depends on
 > `tflite-runtime`, which publishes no wheels for Python 3.13, so it is a
