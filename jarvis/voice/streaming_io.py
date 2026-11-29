@@ -16,8 +16,9 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 _INSTALL_HINT = (
-    "Streaming voice needs the voice extras and PortAudio. "
-    "Install with: pip install 'jarvis-assistant[voice]'"
+    "Streaming voice needs the voice extras and the PortAudio system library. "
+    "Install with: pip install 'jarvis-assistant[voice]' — on Debian/Ubuntu "
+    "also: sudo apt-get install portaudio19-dev"
 )
 
 

@@ -17,7 +17,17 @@ class OpenWakeWordDetector(WakeWordDetector):
 
     def _load(self):
         if self._model is None:
-            from openwakeword.model import Model
+            try:
+                from openwakeword.model import Model
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Wake-word detection needs the wakeword extra: "
+                    "pip install 'jarvis-assistant[wakeword]'. It requires "
+                    "Python 3.11 or 3.12, because openWakeWord depends on "
+                    "tflite-runtime, which has no Python 3.13 wheels. "
+                    "`jarvis stream` needs no wake word and runs on any "
+                    "supported Python."
+                ) from exc
 
             self._model = Model(wakeword_models=[self.model_name])
         return self._model

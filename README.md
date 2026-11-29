@@ -47,7 +47,13 @@ python -m pip install -e '.[dev]'
 ```
 
 Optional extras: `llm`, `knowledge`, `productivity`, `system`, `comms`, `voice`,
-`web`, `bots`.
+`wakeword`, `web`, `bots`.
+
+> **`wakeword` needs Python 3.11 or 3.12.** openWakeWord depends on
+> `tflite-runtime`, which publishes no wheels for Python 3.13, so it is a
+> separate extra rather than part of `[voice]`. Only `jarvis voice` uses it —
+> `jarvis stream` and the browser listen continuously and let Flux detect the
+> end of a turn, so they install and run on any supported Python.
 
 ## Configure
 
@@ -105,7 +111,7 @@ library — no extra dependency beyond a bot token.
 Install the voice extras (needs PortAudio on the system), then run `jarvis voice`:
 
 ```bash
-pip install -e '.[voice]'      # sounddevice, faster-whisper, edge-tts, openWakeWord
+pip install -e '.[voice,wakeword]'   # mic + local STT/TTS + wake word
 # Linux may need: sudo apt-get install portaudio19-dev
 jarvis voice
 ```
