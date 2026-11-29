@@ -28,6 +28,7 @@ class EmailSkill(Skill):
                     "required": ["body"],
                 },
                 handler=self._send,
+                mutates=True,
             )
         ]
 

@@ -30,6 +30,18 @@ voice_name = "en-GB-RyanNeural"
 # Voice for Deepgram Flux TTS. British male alternatives: flux-colin-en
 # (authoritative), flux-jack-en (professional), flux-kit-en (energetic).
 deepgram_voice = "flux-conor-en"
+# Streaming conversation backend: "composable" keeps the conversation (and the
+# session's memory) in our Router, shared with the CLI/web/bot faces. "agent"
+# hands it to Deepgram's Voice Agent API and runs our skills as client-side
+# functions. Both listen with Flux STT and speak with Flux TTS.
+backend = "composable"
+flux_model = "flux-general-en"
+# Turn-taking knobs, left at Deepgram's defaults unless set here:
+#   eot_threshold = 0.7         # 0.5-1.0; higher is surer but slower
+#   eager_eot_threshold = 0.5   # enables speculative replies (costs more)
+# Voice Agent backend only:
+agent_think_provider = "anthropic"
+agent_think_model = "claude-sonnet-4-5"
 
 [web]
 host = "127.0.0.1"

@@ -43,6 +43,12 @@ class Tool:
     description: str
     parameters: dict[str, Any]
     handler: Handler
+    #: True when the effect cannot be undone — it sends something, spends
+    #: something, or changes the machine's power state. Deepgram's Voice Agent
+    #: dispatches function calls *before* the user's turn is confirmed, so
+    #: these are marked ``defer_until_eot`` there and wait for confirmation.
+    #: A half-heard sentence must never send mail or shut a machine down.
+    mutates: bool = False
 
 
 def no_params() -> dict[str, Any]:

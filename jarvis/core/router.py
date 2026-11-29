@@ -7,6 +7,7 @@ text, that's the final answer. A hard iteration cap prevents infinite loops.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from ..llm.base import LLMProvider, Message, ToolCall
@@ -73,6 +74,21 @@ class Router:
 
         session.memory.add_assistant(final_text)
         return Response(text=final_text, meta={"tools_used": tools_used})
+
+    async def arun(self, text: str, session: Session, context: Context) -> Response:
+        """Await a full turn. Async face of :meth:`run`.
+
+        The LLM call and every tool handler are blocking I/O, so the turn runs
+        in a worker thread instead of the loop being rewritten async. That
+        keeps a single implementation of the tool-call loop for every face: the
+        streaming voice backends await this, while CLI, web and bot keep
+        calling :meth:`run`.
+
+        Streaming the model's tokens straight into TTS would need an
+        ``LLMProvider.stream``; until then a turn's audio begins once the reply
+        is complete, and Flux TTS chunks it at clause boundaries itself.
+        """
+        return await asyncio.to_thread(self.run, text, session, context)
 
     def _run_tool(self, call: ToolCall, context: Context) -> str:
         log.info("Tool call: %s(%s)", call.name, call.arguments)

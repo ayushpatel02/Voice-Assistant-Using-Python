@@ -115,6 +115,53 @@ and the wake-word backend (openWakeWord; Porcupine optional) are all chosen in
 `jarvis/config/defaults.toml` and swappable — e.g. set `tts = "elevenlabs"` for
 a cinematic voice (with `ELEVENLABS_API_KEY`).
 
+### Streaming voice — continuous, with barge-in
+
+`jarvis voice` waits for "Jarvis", then takes one turn at a time. `jarvis stream`
+keeps the microphone open and lets you talk **over** the assistant:
+
+```bash
+pip install -e '.[voice]'
+jarvis stream
+```
+
+Two architectures sit behind one `VoiceBackend` seam, chosen by
+`voice.backend` in `defaults.toml`, so they can be compared on real audio:
+
+| `backend` | Who runs the conversation | Trade |
+|---|---|---|
+| `composable` (default) | **We do.** Flux STT → our `Router` → Flux TTS | One shared core and one memory behind every face |
+| `agent` | **Deepgram does**, via the Voice Agent API | Far more polish, but the voice face gets its own conversation state |
+
+Both listen with **Flux STT**, whose end-of-turn detection lives inside the
+model rather than in a separate VAD — the slowest stage of a cascaded voice
+pipeline — and both speak with **Flux TTS**, which reports what the user
+actually heard when interrupted.
+
+Each turn prints a latency line, which is what makes the two comparable.
+
+```toml
+[voice]
+backend = "agent"                  # or "composable"
+# eager_eot_threshold = 0.5        # speculative replies: faster, costs more
+```
+
+Irreversible skills (`send_email`, `shutdown_computer`, `restart_computer`,
+`logout`) are marked `mutates=True` and declared to Deepgram with
+`defer_until_eot`, because the Voice Agent dispatches function calls *before*
+speech-to-text confirms you finished speaking. A half-heard sentence must
+never send mail.
+
+### Voice in the browser
+
+The web HUD can hold the audio itself — a browser has a microphone, speakers
+and WebSockets, which a server shell may not. `GET /api/voice/token` mints a
+30-second Deepgram JWT so the browser opens its own socket and the API key
+never leaves the machine.
+
+> Anything that can reach that endpoint can spend your Deepgram credits. The
+> server binds loopback by default; keep it that way unless you add auth.
+
 ### Auto-start at login
 
 Make Jarvis boot with your machine and always listen for "Jarvis":

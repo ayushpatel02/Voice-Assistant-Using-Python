@@ -42,17 +42,20 @@ class ControlsSkill(Skill):
                 description="Shut down the computer. Confirm with the user first.",
                 parameters=no_params(),
                 handler=lambda a, c: c.platform.shutdown(),
+                mutates=True,
             ),
             Tool(
                 name="restart_computer",
                 description="Restart the computer. Confirm with the user first.",
                 parameters=no_params(),
                 handler=lambda a, c: c.platform.restart(),
+                mutates=True,
             ),
             Tool(
                 name="logout",
                 description="Log out the current user. Confirm with the user first.",
                 parameters=no_params(),
                 handler=lambda a, c: c.platform.logout(),
+                mutates=True,
             ),
         ]

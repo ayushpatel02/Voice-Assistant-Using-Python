@@ -34,6 +34,15 @@ class Registry:
     def has(self, name: str) -> bool:
         return name in self._tools
 
+    def mutating(self) -> set[str]:
+        """Names of tools whose effect cannot be undone.
+
+        The Voice Agent backend defers these until the user's turn is
+        confirmed, so a half-heard sentence cannot send mail or shut a
+        machine down.
+        """
+        return {name for name, tool in self._tools.items() if tool.mutates}
+
     def dispatch(self, name: str, args: dict, context: Context) -> str:
         tool = self._tools.get(name)
         if tool is None:

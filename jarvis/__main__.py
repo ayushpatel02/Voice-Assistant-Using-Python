@@ -20,6 +20,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("cli", help="Typed chat (default).")
     sub.add_parser("voice", help="Hands-free voice assistant with wake word.")
+    sub.add_parser("stream", help="Continuous streaming voice with barge-in.")
     sub.add_parser("web", help="Browser chat UI (FastAPI).")
     sub.add_parser("bot", help="Messaging bot (Telegram).")
     sub.add_parser("version", help="Print version.")
@@ -52,6 +53,12 @@ def main(argv: list[str] | None = None) -> int:
         from .interfaces.voice_app import run_voice
 
         run_voice(allow_power=args.allow_power)
+        return 0
+
+    if command == "stream":
+        from .interfaces.stream_app import run_stream
+
+        run_stream(allow_power=args.allow_power)
         return 0
 
     if command == "web":

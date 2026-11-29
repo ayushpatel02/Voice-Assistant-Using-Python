@@ -46,6 +46,20 @@ class VoiceSettings(BaseModel):
     voice_name: str = "en-GB-RyanNeural"
     #: Deepgram Flux TTS model string, "flux-{voice}-{language}".
     deepgram_voice: str = "flux-conor-en"
+    #: Streaming conversation backend: "composable" (Flux STT -> our Router ->
+    #: Flux TTS, one shared core) or "agent" (Deepgram's Voice Agent API runs
+    #: the conversation; our skills run as client-side functions).
+    backend: str = "composable"
+    #: Flux STT model, used as the listener by both backends.
+    flux_model: str = "flux-general-en"
+    #: Confidence needed to end a turn (0.5-1.0). None leaves Deepgram's 0.7.
+    eot_threshold: float | None = None
+    #: Setting this at all enables speculative replies, which Deepgram warns
+    #: can raise LLM calls by 50-70%. None leaves them off.
+    eager_eot_threshold: float | None = None
+    #: Voice Agent backend only: who does the thinking.
+    agent_think_provider: str = "anthropic"
+    agent_think_model: str = "claude-sonnet-4-5"
 
 
 class WebSettings(BaseModel):
