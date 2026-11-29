@@ -67,7 +67,11 @@ function App() {
   const [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
+  const [live, setLive] = useState(false);
+  const [liveNote, setLiveNote] = useState("");
 
+  const voiceRef = useRef(null);
+  const pendingToolsRef = useRef([]);
   const wsRef = useRef(null);
   const chatEndRef = useRef(null);
   const speakRef = useRef(false);
@@ -134,6 +138,65 @@ function App() {
     }
   }, [speakText]);
 
+  // Live voice: continuous listening with barge-in, driven by whichever
+  // backend the server is configured for. Audio is all that crosses the
+  // socket; the Deepgram keys and the skills stay on the server.
+  const onVoiceEvent = useCallback((event) => {
+    if (event.type === "ready") {
+      setLiveNote(`live · ${event.meta.backend} backend`);
+    } else if (event.type === "user_text") {
+      setMessages((m) => [...m, { role: "user", text: event.text }]);
+    } else if (event.type === "tool") {
+      pendingToolsRef.current.push(event.text);
+    } else if (event.type === "agent_text") {
+      const tools = pendingToolsRef.current;
+      pendingToolsRef.current = [];
+      setMessages((m) => [...m, { role: "assistant", text: event.text, tools }]);
+    } else if (event.type === "barge_in") {
+      setLiveNote("live · interrupted");
+    } else if (event.type === "turn_end") {
+      const latency = event.meta.latency || {};
+      const total = latency.total_latency || event.meta.audio_duration_ms;
+      setLiveNote(total ? `live · last turn ${total}` : "live · listening");
+    } else if (event.type === "error") {
+      setMessages((m) => [...m, { role: "assistant", text: `⚠ ${event.text}` }]);
+    } else if (event.type === "closed") {
+      setLive(false);
+      setLiveNote("");
+    }
+  }, []);
+
+  const toggleLive = useCallback(async () => {
+    if (voiceRef.current) {
+      await voiceRef.current.stop();
+      voiceRef.current = null;
+      setLive(false);
+      setLiveNote("");
+      return;
+    }
+    if (!window.JarvisVoice || !navigator.mediaDevices) {
+      alert("This browser cannot capture audio. Try a recent Chrome or Firefox.");
+      return;
+    }
+    const session = new window.JarvisVoice.VoiceSession({
+      sessionId: SESSION_ID,
+      onEvent: onVoiceEvent,
+    });
+    voiceRef.current = session;
+    setLive(true);
+    setLiveNote("live · connecting…");
+    try {
+      await session.start();
+    } catch (err) {
+      voiceRef.current = null;
+      setLive(false);
+      setLiveNote("");
+    }
+  }, [onVoiceEvent]);
+
+  // Release the microphone if the tab goes away mid-conversation.
+  useEffect(() => () => { if (voiceRef.current) voiceRef.current.stop(); }, []);
+
   const toggleMic = useCallback(() => {
     if (!SpeechRecognition) {
       alert("This browser doesn't support speech recognition. Try Chrome.");
@@ -170,13 +233,21 @@ function App() {
           )}
           <div ref={chatEndRef} />
         </div>
+        {liveNote && <div className="livebar">{liveNote}</div>}
         <div className="composer">
           <button
             className={`btn mic ${listening ? "listening" : ""}`}
             onClick={toggleMic}
-            title="Speak"
+            title="Speak one message"
           >
             🎙
+          </button>
+          <button
+            className={`btn live ${live ? "on" : ""}`}
+            onClick={toggleLive}
+            title="Live voice — talk continuously, and interrupt freely"
+          >
+            {live ? "◉ Live" : "◎ Live"}
           </button>
           <input
             value={input}

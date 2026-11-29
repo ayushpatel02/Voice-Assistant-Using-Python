@@ -95,6 +95,72 @@ def create_app(assistant: Assistant | None = None):
         except WebSocketDisconnect:
             return
 
+    @app.websocket("/ws/voice")
+    async def voice_ws(websocket: WebSocket) -> None:
+        """Run the configured streaming backend with the browser as the audio device.
+
+        A browser has a microphone, speakers and an unrestricted WebSocket; this
+        process has the Deepgram credentials and the skills. So only audio
+        crosses this socket: the Deepgram sockets stay here, which keeps the API
+        key off the client and lets *both* backends work from a browser through
+        one implementation instead of reimplementing either in JavaScript.
+
+        The browser opens with a JSON hello carrying the sample rate its
+        AudioContext actually produces, so audio is passed through at its
+        native rate rather than resampled.
+        """
+        from ...voice.backends.base import AGENT_AUDIO
+        from ...voice.backends.factory import build_voice_backend
+
+        await websocket.accept()
+        try:
+            hello = await websocket.receive_json()
+        except Exception:
+            return
+
+        session = get_session(hello.get("session_id") or "voice")
+        try:
+            backend = build_voice_backend(
+                assistant.settings,
+                assistant,
+                session,
+                input_sample_rate=hello.get("sample_rate"),
+            )
+        except (ValueError, RuntimeError) as exc:
+            log.warning("Could not start streaming voice: %s", exc)
+            await websocket.send_json({"type": "error", "text": str(exc)})
+            return
+
+        await websocket.send_json(
+            {
+                "type": "ready",
+                "backend": assistant.settings.voice.backend,
+                "input_sample_rate": backend.input_sample_rate,
+                "output_sample_rate": backend.output_sample_rate,
+                "frame_bytes": backend.frame_bytes,
+            }
+        )
+
+        async def microphone():
+            while True:
+                message = await websocket.receive()
+                if message.get("type") == "websocket.disconnect":
+                    return
+                chunk = message.get("bytes")
+                if chunk:
+                    yield chunk
+
+        try:
+            async for event in backend.converse(microphone()):
+                if event.kind == AGENT_AUDIO:
+                    await websocket.send_bytes(event.audio)
+                else:
+                    await websocket.send_json(
+                        {"type": event.kind, "text": event.text, "meta": event.meta}
+                    )
+        except WebSocketDisconnect:
+            return
+
     # Explicit static routes (no catch-all mount, so /ws and /api keep working).
     @app.get("/")
     def index():

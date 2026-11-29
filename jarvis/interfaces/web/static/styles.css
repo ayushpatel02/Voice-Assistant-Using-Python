@@ -115,3 +115,22 @@ body {
 }
 .btn:hover { box-shadow: var(--glow); border-color: var(--cyan); }
 .btn.mic.listening { background: var(--danger); border-color: var(--danger); color: #fff; animation: pulse 1s infinite; }
+
+/* Live voice: continuous listening with barge-in. */
+.btn.live {
+  white-space: nowrap;
+}
+.btn.live.on {
+  background: #0b2b33;
+  border-color: #2ee6ff;
+  color: #2ee6ff;
+  box-shadow: 0 0 12px rgba(46, 230, 255, 0.35);
+}
+.livebar {
+  padding: 4px 18px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2ee6ff;
+  opacity: 0.8;
+}

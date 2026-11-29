@@ -154,10 +154,29 @@ never send mail.
 
 ### Voice in the browser
 
-The web HUD can hold the audio itself — a browser has a microphone, speakers
-and WebSockets, which a server shell may not. `GET /api/voice/token` mints a
-30-second Deepgram JWT so the browser opens its own socket and the API key
-never leaves the machine.
+The HUD can hold the audio itself. Open it, hit **◉ Live**, and talk — a
+browser has a microphone, speakers and an unrestricted WebSocket, which a
+server shell may not.
+
+Only audio crosses `/ws/voice`. The Deepgram sockets, the API key and the
+skills all stay on the server, so **either** backend works from the browser
+through one implementation rather than reimplementing one in JavaScript. The
+browser reports the sample rate its `AudioContext` actually produces and Flux
+is configured to match, so nothing is resampled.
+
+Three static files do it, with no build step: `voice-worklet.js` frames the
+microphone into 80 ms chunks of 16-bit PCM on the audio thread, `voice.js`
+owns the socket and a player that *abandons* queued audio on barge-in rather
+than draining it, and `app.jsx` adds the button.
+
+Echo cancellation is requested deliberately. Without it the microphone hears
+the assistant, Flux reads its own voice as the user starting a turn, and every
+reply interrupts itself.
+
+`GET /api/voice/token` mints a 30-second Deepgram JWT. The browser does not
+need it in this design — it is there for the case where the HUD is served from
+a different machine than the one holding the key, so the browser can talk to
+Deepgram directly.
 
 > Anything that can reach that endpoint can spend your Deepgram credits. The
 > server binds loopback by default; keep it that way unless you add auth.

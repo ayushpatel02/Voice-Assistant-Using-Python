@@ -12,6 +12,9 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Live voice: microphone capture, PCM playback, /ws/voice. Plain JS so
+         it runs on the audio thread without going through Babel. -->
+    <script src="/voice.js"></script>
     <script type="text/babel" src="/app.jsx" data-presets="react"></script>
   </body>
 </html>
