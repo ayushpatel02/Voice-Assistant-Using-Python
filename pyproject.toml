@@ -37,6 +37,8 @@ voice = [
     "faster-whisper>=1.0",
     "edge-tts>=6.1",
     "openwakeword>=0.6",
+    # Streaming voice: the Flux STT / TTS and Voice Agent WebSocket transports.
+    "websockets>=13",
 ]
 # Web UI (Phase 3). uvicorn[standard] brings WebSocket support; httpx powers
 # FastAPI's TestClient for the web tests.
