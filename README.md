@@ -81,6 +81,40 @@ jarvis --allow-power   # also permit shutdown/restart/logout actions
 jarvis version
 ```
 
+### Desktop app — no terminal
+
+```bash
+jarvis app
+```
+
+A native window onto the assistant. Three strategies are tried in order, so it
+works whatever you have installed:
+
+| | Needs | Gives |
+|---|---|---|
+| **pywebview** | `pip install -e '.[desktop]'` | A real OS window using the system webview — and a double-clickable `.app`/`.exe` via PyInstaller |
+| **Chromeless Chrome/Edge** | nothing | An app window (`--app=`), its own profile, no tabs or address bar |
+| **Default browser** | nothing | Always works |
+
+Why pywebview rather than Electron or Tauri: this project is Python and the UI
+is already HTML, so the window is the only missing piece. Electron would bundle
+a second Chromium and a JavaScript build chain; Tauri would add Rust. pywebview
+uses the webview the OS already ships — on macOS and Windows it needs nothing
+extra. On Linux it also wants PyGObject and WebKitGTK from the system package
+manager, which is exactly why it is optional and why the fallbacks exist.
+
+The server binds loopback on a free port inside the same process, so there is
+nothing to start first and nothing left listening afterwards.
+
+To make it double-clickable:
+
+```bash
+pip install pyinstaller && pyinstaller --noconfirm --windowed --name Jarvis \
+  --add-data "jarvis/interfaces/web/static:jarvis/interfaces/web/static" \
+  --add-data "jarvis/config/defaults.toml:jarvis/config" \
+  -c "from jarvis.interfaces.desktop import run_app; run_app()"
+```
+
 ### Web UI
 
 ```bash

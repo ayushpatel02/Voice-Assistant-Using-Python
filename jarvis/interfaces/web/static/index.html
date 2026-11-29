@@ -4,17 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>J.A.R.V.I.S</title>
-    <link rel="stylesheet" href="/styles.css" />
-    <!-- React + Babel from CDN: real React/JSX with no build step. -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="/hud.css" />
   </head>
   <body>
+    <!-- No framework and no CDN on purpose: the desktop window must render
+         with no network at all, and there is still no build step. -->
     <div id="root"></div>
-    <!-- Live voice: microphone capture, PCM playback, /ws/voice. Plain JS so
-         it runs on the audio thread without going through Babel. -->
     <script src="/voice.js"></script>
-    <script type="text/babel" src="/app.jsx" data-presets="react"></script>
+    <script src="/hud.js"></script>
   </body>
 </html>

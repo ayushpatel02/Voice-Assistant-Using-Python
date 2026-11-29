@@ -184,3 +184,54 @@ def test_barge_in_abandons_queued_audio_instead_of_draining_it(hud, page_factory
     assert page.evaluate("window.__session.player.sources.size") == 0
     assert page.evaluate("window.__session.player.cursor") == 0
     page.evaluate("window.__session.stop()")
+
+
+# --- The HUD itself -------------------------------------------------------
+
+
+def test_the_hud_renders_and_answers_a_typed_message(hud, page_factory):
+    """A smoke test of the window's actual interface."""
+    url, _install = hud
+    page = page_factory()
+    page.goto(url, wait_until="load")
+
+    # Capabilities arrive from /api/skills.
+    page.wait_for_selector(".skill", timeout=10000)
+    assert page.eval_on_selector_all(".skill .n", "n => n.length") > 5
+
+    # The reactor is a real, sized canvas, not a placeholder.
+    box = page.eval_on_selector(
+        ".reactor", "c => ({w: c.width, h: c.height, drawn: !!c.getContext('2d')})"
+    )
+    assert box["w"] > 0 and box["h"] > 0 and box["drawn"]
+    assert page.text_content(".reactor-label") == "standby"
+
+    page.fill(".composer input", "hello there")
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        "document.querySelectorAll('.msg.assistant').length >= 2", timeout=10000
+    )
+
+    texts = page.eval_on_selector_all(".msg .body", "n => n.map(x => x.textContent)")
+    assert any("hello there" in t for t in texts)
+    # The offline echo brain answers, so some reply came back through /ws.
+    assert len(texts) >= 3
+
+
+def test_the_reactor_follows_the_conversation_state(hud, page_factory):
+    url, _install = hud
+    page = page_factory()
+    page.goto(url, wait_until="load")
+    page.wait_for_selector(".skill", timeout=10000)
+
+    assert page.get_attribute(".stage", "data-state") == "idle"
+    page.evaluate("window.__hud.awaiting = true")
+    page.wait_for_function(
+        "document.querySelector('.stage').dataset.state === 'thinking'", timeout=5000
+    )
+    assert page.text_content(".reactor-label") == "processing"
+
+    page.evaluate("window.__hud.awaiting = false")
+    page.wait_for_function(
+        "document.querySelector('.stage').dataset.state === 'idle'", timeout=5000
+    )

@@ -18,6 +18,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose logging.")
 
     sub = parser.add_subparsers(dest="command")
+    sub.add_parser("app", help="Desktop app window (no terminal needed).")
     sub.add_parser("cli", help="Typed chat (default).")
     sub.add_parser("voice", help="Hands-free voice assistant with wake word.")
     sub.add_parser("stream", help="Continuous streaming voice with barge-in.")
@@ -53,6 +54,12 @@ def main(argv: list[str] | None = None) -> int:
         from .interfaces.voice_app import run_voice
 
         run_voice(allow_power=args.allow_power)
+        return 0
+
+    if command == "app":
+        from .interfaces.desktop import run_app
+
+        run_app(allow_power=args.allow_power)
         return 0
 
     if command == "stream":

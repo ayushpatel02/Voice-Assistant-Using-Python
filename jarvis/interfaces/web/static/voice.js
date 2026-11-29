@@ -14,13 +14,33 @@
   // the server, which passes it to Flux rather than resampling.
   const PREFERRED_SAMPLE_RATE = 16000;
 
+  /** Average loudness of an analyser, 0..1. */
+  function levelOf(analyser) {
+    if (!analyser) return 0;
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(bins);
+    let total = 0;
+    for (let i = 0; i < bins.length; i += 1) total += bins[i];
+    return total / bins.length / 255;
+  }
+
   /** Plays 16-bit PCM chunks back to back, and can be silenced instantly. */
   class PcmPlayer {
     constructor(sampleRate) {
       this.sampleRate = sampleRate;
       this.context = null;
+      this.analyser = null;
       this.cursor = 0;
       this.sources = new Set();
+    }
+
+    /** True while audio is still scheduled to play. */
+    get speaking() {
+      return !!this.context && this.cursor > this.context.currentTime;
+    }
+
+    level() {
+      return levelOf(this.analyser);
     }
 
     play(arrayBuffer) {
@@ -29,6 +49,12 @@
 
       if (!this.context) {
         this.context = new (window.AudioContext || window.webkitAudioContext)();
+        // Everything plays through the analyser, so the reactor can be driven
+        // by the assistant's actual voice rather than a fake animation.
+        this.analyser = this.context.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.7;
+        this.analyser.connect(this.context.destination);
         this.cursor = 0;
       }
       const context = this.context;
@@ -41,7 +67,7 @@
 
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(context.destination);
+      source.connect(this.analyser);
 
       // A small lead keeps consecutive chunks from under-running into clicks.
       const startAt = Math.max(context.currentTime + 0.02, this.cursor);
@@ -88,7 +114,38 @@
       this.context = null;
       this.node = null;
       this.player = null;
+      this.inputAnalyser = null;
       this.running = false;
+    }
+
+    /** Live loudness of both directions, 0..1, for the visualiser. */
+    levels() {
+      return {
+        input: levelOf(this.inputAnalyser),
+        output: this.player ? this.player.level() : 0,
+      };
+    }
+
+    /** Frequency bins of whichever side is making sound. */
+    spectrum(bars) {
+      const analyser = this.player && this.player.speaking
+        ? this.player.analyser
+        : this.inputAnalyser;
+      const out = new Array(bars).fill(0);
+      if (!analyser) return out;
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(bins);
+      const per = Math.max(1, Math.floor(bins.length / bars));
+      for (let b = 0; b < bars; b += 1) {
+        let total = 0;
+        for (let i = 0; i < per; i += 1) total += bins[b * per + i] || 0;
+        out[b] = total / per / 255;
+      }
+      return out;
+    }
+
+    get speaking() {
+      return !!(this.player && this.player.speaking);
     }
 
     async start() {
@@ -135,7 +192,14 @@
           this.socket.send(event.data.buffer);
         }
       };
-      this.context.createMediaStreamSource(this.stream).connect(this.node);
+      const source = this.context.createMediaStreamSource(this.stream);
+      source.connect(this.node);
+      // A second tap for the UI. Deliberately not connected to the output —
+      // that would feed the microphone straight back to the speakers.
+      this.inputAnalyser = this.context.createAnalyser();
+      this.inputAnalyser.fftSize = 512;
+      this.inputAnalyser.smoothingTimeConstant = 0.6;
+      source.connect(this.inputAnalyser);
 
       this.onEvent({ type: "ready", text: "", meta: ready });
     }
