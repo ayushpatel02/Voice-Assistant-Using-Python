@@ -44,6 +44,8 @@ class VoiceSettings(BaseModel):
     stt: str = "faster_whisper"
     tts: str = "edge_tts"
     voice_name: str = "en-GB-RyanNeural"
+    #: Deepgram Flux TTS model string, "flux-{voice}-{language}".
+    deepgram_voice: str = "flux-conor-en"
 
 
 class WebSettings(BaseModel):

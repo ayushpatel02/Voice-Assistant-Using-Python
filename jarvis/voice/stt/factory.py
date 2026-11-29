@@ -24,4 +24,8 @@ def build_stt(settings: Settings) -> STTProvider:
         from .openai_stt import OpenAISTT
 
         return OpenAISTT()
+    if name == "deepgram":
+        from .deepgram_stt import DeepgramSTT
+
+        return DeepgramSTT()
     raise ValueError(f"Unknown STT provider: {settings.voice.stt!r}")

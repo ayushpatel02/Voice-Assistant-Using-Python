@@ -21,9 +21,15 @@ disabled = []
 wake_word = "jarvis"
 # wakeword detector backend: "openwakeword" (default, free) or "porcupine" (key).
 wakeword = "openwakeword"
+# stt: "faster_whisper" (local), "vosk" (local), "openai" or "deepgram" (cloud).
 stt = "faster_whisper"
+# tts: "edge_tts" (free), "piper" (local), "elevenlabs" or "deepgram" (cloud).
 tts = "edge_tts"
+# Voice for edge_tts.
 voice_name = "en-GB-RyanNeural"
+# Voice for Deepgram Flux TTS. British male alternatives: flux-colin-en
+# (authoritative), flux-jack-en (professional), flux-kit-en (energetic).
+deepgram_voice = "flux-conor-en"
 
 [web]
 host = "127.0.0.1"

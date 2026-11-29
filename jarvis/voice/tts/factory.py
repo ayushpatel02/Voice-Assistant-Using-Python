@@ -25,4 +25,8 @@ def build_tts(settings: Settings) -> TTSProvider:
         from .elevenlabs_tts import ElevenLabsTTS
 
         return ElevenLabsTTS()
+    if name == "deepgram":
+        from .deepgram_tts import DeepgramTTS
+
+        return DeepgramTTS(voice=settings.voice.deepgram_voice)
     raise ValueError(f"Unknown TTS provider: {settings.voice.tts!r}")
