@@ -4,9 +4,11 @@
 # Secrets/keys never go here — they live in `.env`.
 
 [llm]
-# provider: "litellm" (default, talks to Claude/OpenAI/Ollama/local) or "fake"
+# provider: "litellm" (default; Claude, OpenAI, Gemini, Ollama, local) or "fake"
 # (offline echo provider used for tests and key-less smoke runs).
 provider = "litellm"
+# Any LiteLLM target works, e.g. "gemini/gemini-flash-latest" with
+# GEMINI_API_KEY set, or "ollama/llama3.1" for a fully local brain.
 model = "claude-sonnet-4-5"
 temperature = 0.7
 max_tool_iterations = 6
